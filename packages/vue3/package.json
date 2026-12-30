@@ -1,6 +1,6 @@
 {
   "name": "@feique/vue3",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "飞雀 Vue 3 组件与工具",
   "type": "module",
   "license": "MIT",

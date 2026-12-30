@@ -1,6 +1,6 @@
 {
   "name": "@feique/toolkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "飞雀工具函数（框架无关，Vue 2/3 通用）",
   "type": "module",
   "license": "MIT",
