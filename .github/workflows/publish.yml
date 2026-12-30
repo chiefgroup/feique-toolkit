@@ -34,7 +34,4 @@ jobs:
         run: pnpm build
 
       - name: Publish packages
-        run: pnpm -r publish --access public --no-git-checks
-        env:
-          # Trusted Publishing 下由 OIDC 凭据鉴权，无需长期 token
-          NPM_CONFIG_PROVENANCE: true
+        run: pnpm -r publish --access public --no-git-checks --provenance
