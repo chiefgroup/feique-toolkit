@@ -192,6 +192,8 @@ export class AliyunCaptchaController {
   }
 
   private startVerificationTimeout(version: number): void {
+    // fail 或新实例交接会在同一轮内续时，必须撤销上一次等待，不能只靠轮次隔离。
+    if (this.verifyTimer !== undefined) clearTimeout(this.verifyTimer)
     this.verifyTimer = setTimeout(() => {
       this.verifyTimer = undefined
       if (

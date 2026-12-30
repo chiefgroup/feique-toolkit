@@ -112,4 +112,6 @@ captcha.start({
 
 - 仅浏览器环境，依赖 `window.initAliyunCaptcha` 与 DOM。
 - 初始化与验证请求间隔 >2s（由 `warmupDelay` 默认 2100ms 处理）。
-- 销毁仅在 `reset()` / `destroy()` 时发生，业务接口失败不等于验证周期结束。
+- `verifyTimeout` 从触发验证开始计时。SDK `fail` 或交付新的挑战实例时重新计满等待时间，重复交付同一实例不续时。超时后清理当前实例并进入 `error`，需用户主动重试。`0.1.1` 及之前版本存在旧计时器提前触发的问题。
+- SDK `fail` 不销毁实例；主动重置、销毁、超时或 SDK 异常才清理实例。后端验签或业务失败结束本轮，由下一次 `start()` 重建。
+- Vue 适配时先订阅事件，挂载后 `reset()` 可提前预热；控制器的 `idle` 对应未启用状态。禁用、缓存停用及卸载时调用 `destroy()`，恢复时重新预热。不要重复声明 `Window.initAliyunCaptcha`。
