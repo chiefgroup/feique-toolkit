@@ -4,6 +4,11 @@
   "description": "飞雀 Vue 3 组件与工具",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chiefgroup/feique-toolkit.git",
+    "directory": "packages/vue3"
+  },
   "sideEffects": [
     "*.css"
   ],

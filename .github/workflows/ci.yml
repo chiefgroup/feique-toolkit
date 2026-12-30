@@ -27,5 +27,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check types, tests and formatting
         run: pnpm check
-      - name: Verify package build
-        run: pnpm -r pack --pack-destination "$RUNNER_TEMP"
+      - name: Build
+        run: pnpm build
+      - name: Verify package archives
+        run: pnpm --filter '@feique/*' pack --pack-destination "$RUNNER_TEMP"

@@ -4,6 +4,11 @@
   "description": "飞雀工具函数（框架无关，Vue 2/3 通用）",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chiefgroup/feique-toolkit.git",
+    "directory": "packages/toolkit"
+  },
   "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
