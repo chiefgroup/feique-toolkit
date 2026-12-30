@@ -1,5 +1,10 @@
 packages:
   - packages/*
+# The compiler requires Vue at runtime but does not declare it. Avoid picking up hoisted Vue 3.
+packageExtensions:
+  'vue-template-compiler@2.6.14':
+    dependencies:
+      vue: 2.6.14
 allowBuilds:
   esbuild: true
   '@parcel/watcher': true
