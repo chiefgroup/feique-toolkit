@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/captcha-v3/index.ts', 'src/captcha-v2/index.ts'],
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,

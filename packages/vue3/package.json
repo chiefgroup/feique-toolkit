@@ -1,0 +1,39 @@
+{
+  "name": "@feique/vue3",
+  "version": "0.1.0",
+  "description": "飞雀 Vue 3 组件与工具",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build && pnpm build:types",
+    "build:types": "vue-tsc -p tsconfig.build.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "5.9.3",
+    "vite": "^8.4.6",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
+  }
+}

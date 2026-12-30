@@ -1,0 +1,70 @@
+{
+  "name": "@feique/toolkit",
+  "version": "0.1.0",
+  "description": "飞雀工具函数（框架无关，Vue 2/3 通用）",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./captcha-v3": {
+      "import": {
+        "types": "./dist/captcha-v3/index.d.ts",
+        "default": "./dist/captcha-v3/index.js"
+      },
+      "require": {
+        "types": "./dist/captcha-v3/index.d.cts",
+        "default": "./dist/captcha-v3/index.cjs"
+      }
+    },
+    "./captcha-v2": {
+      "import": {
+        "types": "./dist/captcha-v2/index.d.ts",
+        "default": "./dist/captcha-v2/index.js"
+      },
+      "require": {
+        "types": "./dist/captcha-v2/index.d.cts",
+        "default": "./dist/captcha-v2/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "vue": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": "^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest --passWithNoTests"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  }
+}
