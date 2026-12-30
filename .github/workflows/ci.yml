@@ -28,4 +28,4 @@ jobs:
       - name: Check types, tests and formatting
         run: pnpm check
       - name: Verify package build
-        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+        run: pnpm -r pack --pack-destination "$RUNNER_TEMP"

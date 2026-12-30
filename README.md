@@ -1,12 +1,21 @@
 # feique-toolkit
 
-飞雀项目复用功能或轮子工具包。使用 TypeScript 编写，通过 tsup 输出 ESM、CommonJS 和类型声明。
+飞雀项目复用功能或轮子工具包。pnpm workspace monorepo，包含框架无关工具函数与 Vue 2/3 组件。
 
-当前为初始化骨架，尚未提供业务工具函数，也尚未发布到 npm。
+## 包结构
+
+| 包                | 说明                                    | 构建器                     | peer 依赖     |
+| ----------------- | --------------------------------------- | -------------------------- | ------------- |
+| `@feique/toolkit` | 框架无关工具函数 + 阿里云无痕验证控制器 | tsup                       | 无            |
+| `@feique/vue2`    | Vue 2.6 组件与工具                      | rollup + rollup-plugin-vue | `vue@^2.6.14` |
+| `@feique/vue3`    | Vue 3.5 组件与工具                      | vite lib mode + vue-tsc    | `vue@^3.5.0`  |
+
+- `toolkit` 是共享底座，`vue2`/`vue3` 各自的组件与工具独立维护，不追求一个函数跨版本覆盖。
+- 三个包独立发布、独立迭代。
 
 ## 开发环境
 
-使用 `.nvmrc` 指定的 Node.js 版本和 `package.json` 中锁定的 pnpm 版本。
+使用 `.nvmrc` 指定的 Node.js 版本和 `package.json` 锁定的 pnpm 版本。
 当前开发与验证环境为 Node.js 24.22.1、pnpm 12.29.0。
 
 ```bash
@@ -17,69 +26,121 @@ pnpm install
 
 ## 常用命令
 
-| 命令                | 用途                                      |
-| ------------------- | ----------------------------------------- |
-| `pnpm dev`          | 监听源码并重新构建                        |
-| `pnpm build`        | 构建 ESM、CommonJS、类型声明和 source map |
-| `pnpm typecheck`    | TypeScript 严格类型检查                   |
-| `pnpm test`         | 运行测试，初始化阶段允许空测试集          |
-| `pnpm test:watch`   | 监听模式运行测试                          |
-| `pnpm format`       | 格式化项目文件                            |
-| `pnpm format:check` | 检查格式                                  |
-| `pnpm check`        | 检查类型、测试和格式                      |
-| `pnpm pack`         | 自动构建并生成本地安装包                  |
+在仓库根执行：
+
+| 命令                                | 用途                                     |
+| ----------------------------------- | ---------------------------------------- |
+| `pnpm dev`                          | 监听源码并重新构建（所有包）             |
+| `pnpm build`                        | 构建所有包                               |
+| `pnpm typecheck`                    | 所有包类型检查                           |
+| `pnpm test`                         | 运行测试（递归，自动跳过无测试脚本的包） |
+| `pnpm check`                        | 类型、测试、格式一并检查                 |
+| `pnpm format` / `pnpm format:check` | 格式化 / 检查格式                        |
+
+针对单个包：
+
+```bash
+pnpm --filter @feique/toolkit build
+pnpm --filter @feique/vue3 build
+pnpm --filter @feique/vue2 build
+```
+
+## 使用方式
+
+### @feique/toolkit
+
+```ts
+import { clamp } from '@feique/toolkit'
+clamp(5, 0, 10) // 5
+```
+
+阿里云无痕验证控制器（框架无关，仅浏览器环境）：
+
+```ts
+import { AliyunCaptchaController } from '@feique/toolkit/captcha-v3'
+
+const captcha = new AliyunCaptchaController({
+  sceneId: 'xxx', // 控制台场景 ID
+  element: '#captcha-el', // 页面预留的渲染容器
+  button: '#login-btn', // 触发按钮
+})
+captcha.onStateChange((state) => {})
+captcha.onError((error) => {})
+
+captcha.start({
+  key: 'login',
+  isCurrent: () => true,
+  verify: async (param) => {
+    await api.login({ captchaVerifyParam: param }) // 服务端 VerifyIntelligentCaptcha 验签
+    return { status: 'success' }
+  },
+})
+```
+
+宿主需在 `index.html` 动态引入阿里云 CDN SDK 并配置 `window.AliyunCaptchaConfig`（region、prefix），控制器默认读取 `window.initAliyunCaptcha`。
+
+微信小程序无痕验证（uni-app x，V2 协议，仅微信插件环境）：
+
+```ts
+import { useAliyunCaptcha } from '@feique/toolkit/captcha-v2'
+
+const captcha = useAliyunCaptcha({
+  captcha: { sceneId: 'xxx', prefix: 'xxx' }, // 各项目自己的场景配置
+})
+const riskData = await captcha.verify()
+```
+
+各项目需自行在 `manifest.json` 声明微信插件 `AliyunCaptcha`，并在模板挂载插件节点：
+
+```html
+<aliyun-captcha v-if="captcha.loadCaptcha.value" :props="captcha.pluginProps.value" />
+```
+
+### @feique/vue3
+
+组件为 TS `<script setup>`，CSS 提取为独立文件，需手动引入样式。
+
+```ts
+import { createApp } from 'vue'
+import { HelloWorld } from '@feique/vue3'
+import '@feique/vue3/dist/index.css'
+
+const app = createApp()
+app.component(HelloWorld.name, HelloWorld)
+```
+
+### @feique/vue2
+
+组件为 JS options API，样式运行时自动注入，无需手动引入 CSS。支持 `Vue.use` 全局注册或具名导入。
+
+```js
+import Vue from 'vue'
+import FeiqueVue2, { HelloWorld } from '@feique/vue2'
+
+Vue.use(FeiqueVue2) // 全局注册，或
+// Vue.component(HelloWorld.name, HelloWorld)
+```
 
 ## 目录
 
 ```text
-src/index.ts          对外公开 API 的统一入口
-src/                  按实际功能增加工具模块
-tests/                工具函数的行为测试
-tsup.config.ts        构建配置
-tsconfig.json         TypeScript 配置
-.github/workflows/    CI 检查
+packages/
+  toolkit/             @feique/toolkit，工具函数 + 无痕验证控制器（tsup）
+  vue2/                @feique/vue2，Vue 2.6 组件与工具（rollup）
+  vue3/                @feique/vue3，Vue 3.5 组件与工具（vite + vue-tsc）
+tsconfig.json          共享 TypeScript 基础配置
+pnpm-workspace.yaml    workspace 与构建脚本白名单
 ```
-
-`pnpm-workspace.yaml` 仅用于配置依赖构建脚本白名单，目前允许 esbuild；项目仍是单包结构。
 
 ## 编写约定
 
-- 优先编写框架无关的纯 TypeScript 函数，使用具名导出。
-- 新增模块后，通过 `src/index.ts` 公开稳定 API。
-- 使用 NodeNext 模块解析；相对导入或导出路径使用 `.js` 扩展名，例如 `export { example } from './example.js'`。
-- `sideEffects: false` 要求模块顶层不产生副作用，避免注册全局行为或直接访问 `window`、`document`。
-- 针对浏览器、Node.js 或框架专用 API，明确运行环境约束。
-- 构建目标为 ES2020，不自动提供运行时 API polyfill。
-- 工具函数新增时补充真实行为和边界测试。当前空测试集不代表已有测试覆盖。
-
-## 构建与本地使用
-
-`pnpm build` 生成以下入口：
-
-| 使用方式           | JavaScript       | 类型声明           |
-| ------------------ | ---------------- | ------------------ |
-| ESM `import`       | `dist/index.js`  | `dist/index.d.ts`  |
-| CommonJS `require` | `dist/index.cjs` | `dist/index.d.cts` |
-
-使用 `pnpm pack` 生成安装包后，可在消费项目中运行：
-
-```bash
-pnpm add /absolute/path/to/feique-toolkit-0.1.0.tgz
-```
-
-消费项目通过包名 `feique-toolkit` 导入；不要依赖 `src` 或未公开的内部路径。
-发布包包含 `dist`、`package.json`、README 和 LICENSE。
-
-## 发布前检查
-
-1. 执行 `pnpm check`。
-2. 执行 `pnpm pack`，检查打包内容，并在消费项目验证导入与类型提示。
-3. 确认发布渠道、包名可用性、账号权限和版本号后再发布。
-
-CI 在推送到 `master` 或创建、更新目标为 `master` 的 PR 时执行安装、检查和打包，不自动发布。
-支持手动触发；同一事件下的同一分支或 PR 有新运行时，会取消旧运行。
-手动触发入口在包含此配置的工作流合并到默认分支后可用。
-依赖版本及锁文件提交到仓库；升级构建工具时重新验证两种模块格式和类型声明。
+- **toolkit**：框架无关纯 TS 函数，具名导出，`src/index.ts` 统一出口；相对导入用 `.js` 扩展名（NodeNext）。模块顶层无副作用，`sideEffects: false`。
+  - `@feique/toolkit/captcha-v3` 为浏览器环境专用工具（依赖 DOM 与 `window.initAliyunCaptcha`），通过子路径导出，不进入主入口；SDK 由宿主加载，控制器仅调用已注入的初始化函数。
+  - `@feique/toolkit/captcha-v2` 为微信小程序（uni-app x）专用 Vue 3 hook，依赖微信插件 `requirePlugin('AliyunCaptcha')`；`vue` 为可选 peer 依赖。
+- **vue3**：组件用 `<script setup lang="ts">`，类型由 vue-tsc 自动生成，无需手写声明。
+- **vue2**：组件用 JS options API（避免 `<script lang="ts">` 的预处理复杂度），类型声明手写在 `types/index.d.ts`。
+- 构建目标 ES2020，不自动提供 polyfill。
+- 新增组件/函数时补充行为与边界测试。
 
 ## License
 

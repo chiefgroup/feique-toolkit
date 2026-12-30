@@ -2,5 +2,6 @@ node_modules/
 dist/
 coverage/
 .pnpm-store/
+.workbuddy/
 pnpm-lock.yaml
 *.tgz
