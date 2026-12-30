@@ -447,13 +447,14 @@ Vue.use(FeiqueVue2)
 
 ## 10. 技术选型与已知问题
 
-| 决策                        | 说明                                                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Vue 2.6 用 rollup 而非 vite | `@vitejs/plugin-vue2` 依赖 2.7 的 `@vue/compiler-sfc`，无法编译 2.6；`rollup-plugin-vue@5` 是 2.6 官方标准方案 |
-| typescript 锁定 5.9.3       | `pnpm add typescript` 默认解析到 7.x（大版本，与 vue-tsc/tsup 兼容性存疑），已锁定回 5.9.3                     |
-| `@parcel/watcher` 放行构建  | pnpm 12 默认拦截其构建脚本，否则 vue2 依赖链安装报错                                                           |
-| 环境版本告警                | 当前本机 node 22.23.4，`engines` 要求 `^24.11.0`，有非阻塞告警；`.nvmrc` 仍为 24.22.1，`nvm use` 后消除        |
-| vue2/vue3 暂无组件测试      | 后续分别用 `@vue/test-utils@1` / `@2` 补充                                                                     |
+| 决策                        | 说明                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vue 2.6 用 rollup 而非 vite | `@vitejs/plugin-vue2` 依赖 2.7 的 `@vue/compiler-sfc`，无法编译 2.6；`rollup-plugin-vue@5` 是 2.6 官方标准方案                                                                              |
+| typescript 锁定 5.9.3       | vue-tsc 3.4.5 不兼容 TS 7：`require('typescript/lib/tsc')` 报 `ERR_PACKAGE_PATH_NOT_EXPORTED`（TS 7 原生重写不再导出该子路径）；库锁 5.9.3，升 7 需等 vue-tsc 适配或 vue3 改用其他 dts 方案 |
+| TS 大版本无需统一           | d.ts 向后兼容，消费方 TS 6（tenant）/ TS 7（miniapp）已验证可正常消费 toolkit 产物；库构建 TS 版本与消费方 TS 版本解耦                                                                      |
+| `@parcel/watcher` 放行构建  | pnpm 12 默认拦截其构建脚本，否则 vue2 依赖链安装报错                                                                                                                                        |
+| 环境版本告警                | 当前本机 node 22.23.4，`engines` 要求 `^24.11.0`，有非阻塞告警；`.nvmrc` 仍为 24.22.1，`nvm use` 后消除                                                                                     |
+| vue2/vue3 暂无组件测试      | 后续分别用 `@vue/test-utils@1` / `@2` 补充                                                                                                                                                  |
 
 ## License
 
