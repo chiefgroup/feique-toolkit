@@ -1,26 +1,29 @@
-/** 阿里云微信小程序插件 V2 接入契约。 */
+/** 微信小程序 V3 插件：由宿主声明并加载，非 Web DOM 实例。 */
 export interface CaptchaPlugin {
-  show: () => void
+  show: () => void | Promise<void>
 }
 
 /** 各项目自己的验证码场景配置。 */
 export interface CaptchaConfig {
   sceneId: string
-  prefix: string
+  /** 按宿主插件配置透传；未配置时不生成此字段。 */
+  prefix?: string
 }
 
 /** 微信插件节点的 props。 */
 export interface CaptchaProps {
   SceneId: string
-  prefix: string
+  prefix?: string
   mode: 'popup'
   success: (verifyParam: string) => void
   fail: (result: unknown) => void
   /** true 表示验证成功触发关闭，false 表示主动关闭等其他关闭场景。 */
   onClose: (isVerify: boolean) => void
   slideStyle: { width: number; height: number }
-  language: 'cn'
-  region: 'cn'
+  language: string
+  region: 'cn' | 'sgp'
+  timeout: number
+  disableMaskClick: boolean
 }
 
 declare global {

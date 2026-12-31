@@ -1,6 +1,6 @@
 # Vue 2 · Web V3 适配示例
 
-这是 Vue 2.6 的 Options API 示例，使用 Web **V3** 而不是微信 V2。只需 `@feique/toolkit`，不依赖 `@feique/vue2`。先按 [接入指南](./README.md) 加载 SDK。父级传入唯一且符合 CSS 选择器规则的 `dom-id` 和业务 `scene-id`，两者任一变化时通过 `key` 重新挂载。
+这是 Vue 2.6 的 Options API 示例，使用 Web **V3** DOM 控制器而不是微信插件 Hook。只需 `@feique/toolkit`，不依赖 `@feique/vue2`。先按 [接入指南](./README.md) 加载 SDK。父级传入唯一且符合 CSS 选择器规则的 `dom-id` 和业务 `scene-id`，两者任一变化时通过 `key` 重新挂载。
 
 ```vue
 <template>

@@ -6,7 +6,7 @@
 
 | 包                | 说明                                    | 构建器                     | peer 依赖              |
 | ----------------- | --------------------------------------- | -------------------------- | ---------------------- |
-| `@feique/toolkit` | 共享工具 + Web V3 控制器 + 微信 V2 hook | tsup                       | 仅微信 V2 入口需 Vue 3 |
+| `@feique/toolkit` | 共享工具 + Web V3 控制器 + 微信 V3 hook | tsup                       | 仅微信 V3 入口需 Vue 3 |
 | `@feique/vue2`    | Vue 2.6 组件与工具                      | rollup + rollup-plugin-vue | `vue@^2.6.14`          |
 | `@feique/vue3`    | Vue 3.5 组件与工具                      | vite lib mode + vue-tsc    | `vue@^3.5.0`           |
 
@@ -87,21 +87,27 @@ captcha.reset()
 
 宿主需在 `index.html` 动态引入阿里云 CDN SDK 并配置 `window.AliyunCaptchaConfig`（region、prefix），控制器默认读取 `window.initAliyunCaptcha`。
 
-微信小程序无痕验证（uni-app x，V2 协议，仅微信插件环境）：
+微信小程序无痕验证（uni-app / uni-app x，微信 V3 插件，Vue 3.2+）：
 
 ```ts
-import { useAliyunCaptcha } from '@feique/toolkit/captcha-v2'
+import { useAliyunCaptcha } from '@feique/toolkit/captcha-app-v3'
 
 const captcha = useAliyunCaptcha({
-  captcha: { sceneId: 'xxx', prefix: 'xxx' }, // 各项目自己的场景配置
+  captcha: { sceneId: 'xxx' }, // prefix 可选，按宿主需要保留
+  timeout: 10_000, // 插件单次初始化请求
+  verifyTimeout: 60_000, // 每次 fail 后重新计时
 })
-const riskData = await captcha.verify()
+// 在页面提交事件中 await captcha.verify()，不要在 setup 顶层等待模板挂载。
 ```
 
-各项目需自行在 `manifest.json` 声明微信插件 `AliyunCaptcha`，并在模板挂载插件节点：
+从 0.1.4 起，微信仅保留上面的 V3 入口，升级时须同步更新导入路径。按[微信 V3 配置](./packages/toolkit/docs/captcha-app-v3/uniapp-config.md)声明 `manifest.json` 和 `pages.json`，并在模板挂载插件节点：
 
 ```html
-<aliyun-captcha v-if="captcha.loadCaptcha.value" :props="captcha.pluginProps.value" />
+<aliyun-captcha
+  id="captcha-element"
+  v-if="captcha.loadCaptcha.value"
+  :props="captcha.pluginProps.value"
+/>
 ```
 
 ### @feique/vue3
@@ -143,7 +149,7 @@ pnpm-workspace.yaml    workspace 与构建脚本白名单
 
 - **toolkit**：框架无关纯 TS 函数，具名导出，`src/index.ts` 统一出口；相对导入用 `.js` 扩展名（NodeNext）。模块顶层无副作用，`sideEffects: false`。
   - `@feique/toolkit/captcha-v3` 为浏览器环境专用工具（依赖 DOM 与 `window.initAliyunCaptcha`），通过子路径导出，不进入主入口；SDK 由宿主加载，控制器仅调用已注入的初始化函数。
-  - `@feique/toolkit/captcha-v2` 为微信小程序（uni-app x）专用 Vue 3 hook，依赖微信插件 `requirePlugin('AliyunCaptcha')`；`vue` 为可选 peer 依赖。
+  - `@feique/toolkit/captcha-app-v3` 为微信小程序（uni-app x）专用 Vue 3 hook，依赖微信插件 `requirePlugin('AliyunCaptcha')`；`vue` 为可选 peer 依赖。
 - **vue3**：组件用 `<script setup lang="ts">`，类型由 vue-tsc 自动生成，无需手写声明。
 - **vue2**：组件用 JS options API（避免 `<script lang="ts">` 的预处理复杂度），类型声明手写在 `types/index.d.ts`。
 - 构建目标 ES2020，不自动提供 polyfill。
