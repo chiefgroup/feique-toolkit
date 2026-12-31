@@ -8,11 +8,11 @@
 - **包模型**：共享底座 `@feique/toolkit`（纯 TS）+ 两个框架包（`@feique/vue2`、`@feique/vue3`），三包独立发布、独立迭代。
 - **关键原则**：不追求「一个函数/组件同时覆盖 Vue 2 和 Vue 3」，两套组件各自维护。
 
-| 包                | 说明                   | 构建器                       | peer 依赖     |
-| ----------------- | ---------------------- | ---------------------------- | ------------- |
-| `@feique/toolkit` | 框架无关纯 TS 工具函数 | tsup                         | 无            |
-| `@feique/vue2`    | Vue 2.6 组件与工具     | rollup + rollup-plugin-vue@5 | `vue@^2.6.14` |
-| `@feique/vue3`    | Vue 3.5 组件与工具     | vite lib mode + vue-tsc      | `vue@^3.5.0`  |
+| 包                | 说明                            | 构建器                       | peer 依赖              |
+| ----------------- | ------------------------------- | ---------------------------- | ---------------------- |
+| `@feique/toolkit` | 共享函数、Web V3 与微信 V2 工具 | tsup                         | 仅微信 V2 入口需 Vue 3 |
+| `@feique/vue2`    | Vue 2.6 组件与工具              | rollup + rollup-plugin-vue@5 | `vue@^2.6.14`          |
+| `@feique/vue3`    | Vue 3.5 组件与工具              | vite lib mode + vue-tsc      | `vue@^3.5.0`           |
 
 ## 2. 目录结构
 
@@ -60,6 +60,7 @@ feique-toolkit/
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
+    "docs:check": "node scripts/check-package-docs.mjs",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "format": "prettier --write .",
@@ -186,20 +187,9 @@ import { AliyunCaptchaController } from '@feique/toolkit/captcha-v3'
 const captcha = new AliyunCaptchaController({
   sceneId: 'xxx',
   element: '#captcha-el', // 页面预留渲染容器
-  button: '#login-btn', // 触发按钮
-  initCaptcha: window.initAliyunCaptcha, // 可注入替身测试
+  button: '#captcha-trigger', // SDK 专用按钮
 })
-captcha.onStateChange((state) => {})
-captcha.onError((error) => {})
-
-captcha.start({
-  key: 'login',
-  isCurrent: () => true,
-  verify: async (param) => {
-    await api.login({ captchaVerifyParam: param })
-    return { status: 'success' }
-  },
-})
+captcha.reset() // DOM 和 SDK 就绪后预热，业务点击时再 start(task)
 ```
 
 关键设计：
@@ -397,6 +387,7 @@ export default { install, HelloWorld }
 | ----------------------------------- | ---------------------------------------- |
 | `pnpm dev`                          | 监听源码并重新构建（所有包）             |
 | `pnpm build`                        | 构建所有包                               |
+| `pnpm docs:check`                   | 构建后检查公开导出、文档和打包清单       |
 | `pnpm typecheck`                    | 所有包类型检查                           |
 | `pnpm test`                         | 运行测试（递归，自动跳过无测试脚本的包） |
 | `pnpm check`                        | 类型 + 测试 + 格式一并检查               |
@@ -427,6 +418,16 @@ Vue.use(FeiqueVue2)
 ```
 
 ## 9. 扩展指南
+
+### 公开 API 文档约定（三个包通用）
+
+从 `0.1.3` 开始，按安装版本交付文档。每个包把 `README.md`、`AGENTS.md`、`docs/**/*.md` 纳入 `files`。直接打包原文件，避免构建复制带来的过期副本。旧 `src/captcha-*/` 文档仅保留导航。消费项目直接读 `node_modules/@feique/<包名>/AGENTS.md`，无需将 Markdown 暴露为 JS 子路径。
+
+1. 每个公开工具函数、组件或插件都建立自己的 `docs/<导出名>/`，大小写与导出一致。两个协议入口用 `captcha-v2` / `captcha-v3`，Vue 2 默认插件用 `install`。同名不同入口在 `scripts/check-package-docs.mjs` 的 `aliases` 指定不同目录。类型及实例方法在对应模块说明，不单独建目录。
+2. `README.md` 写明适用环境、安装与实际导入路径、最小示例、参数或 props、返回值或事件、生命周期；`NOTES.md` 单独列出限制、异常、易错点和可复现验收步骤。必要时增加迁移指南和框架示例。配置只用占位符，禁止放入项目凭证、业务标识或真实验签参数。
+3. 包级 `README.md` 和 `AGENTS.md` 各增加一行，使用反引号标注导出名（默认导出为 `default`），同一行链接 `./docs/<目录>/README.md` 与 `./docs/<目录>/NOTES.md`。只用包内相对路径；不依赖宿主自动扫描 `node_modules`。
+4. 运行 `pnpm check && pnpm build && pnpm docs:check`。本地默认检查 pnpm 打包预览；传绝对输出目录时执行实际打包。CI 从构建后的 ESM 入口枚举运行时导出，对照打包清单检查双文档、索引及相对链接。CSS 仅检查文件，类型声明不作为运行时导出。人工复核示例和特殊说明是否与当前代码一致。
+5. 仅给需要发布的包升版，纯文档变动也要升版才能随 npm 分发。合并后 master 的 CI 成功才会自动发布尚不存在的版本。
 
 **新增工具函数（toolkit）**
 

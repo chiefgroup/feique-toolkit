@@ -29,5 +29,5 @@ jobs:
         run: pnpm check
       - name: Build
         run: pnpm build
-      - name: Verify package archives
-        run: pnpm --filter '@feique/*' pack --pack-destination "$RUNNER_TEMP"
+      - name: Pack and verify public API documentation
+        run: pnpm docs:check "$RUNNER_TEMP"

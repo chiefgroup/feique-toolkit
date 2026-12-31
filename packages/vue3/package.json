@@ -1,6 +1,6 @@
 {
   "name": "@feique/vue3",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "飞雀 Vue 3 组件与工具",
   "type": "module",
   "license": "MIT",
@@ -20,10 +20,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
-    }
+    },
+    "./dist/index.css": "./dist/index.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "AGENTS.md",
+    "docs/**/*.md"
   ],
   "peerDependencies": {
     "vue": "^3.5.0"

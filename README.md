@@ -4,14 +4,30 @@
 
 ## 包结构
 
-| 包                | 说明                                    | 构建器                     | peer 依赖     |
-| ----------------- | --------------------------------------- | -------------------------- | ------------- |
-| `@feique/toolkit` | 框架无关工具函数 + 阿里云无痕验证控制器 | tsup                       | 无            |
-| `@feique/vue2`    | Vue 2.6 组件与工具                      | rollup + rollup-plugin-vue | `vue@^2.6.14` |
-| `@feique/vue3`    | Vue 3.5 组件与工具                      | vite lib mode + vue-tsc    | `vue@^3.5.0`  |
+| 包                | 说明                                    | 构建器                     | peer 依赖              |
+| ----------------- | --------------------------------------- | -------------------------- | ---------------------- |
+| `@feique/toolkit` | 共享工具 + Web V3 控制器 + 微信 V2 hook | tsup                       | 仅微信 V2 入口需 Vue 3 |
+| `@feique/vue2`    | Vue 2.6 组件与工具                      | rollup + rollup-plugin-vue | `vue@^2.6.14`          |
+| `@feique/vue3`    | Vue 3.5 组件与工具                      | vite lib mode + vue-tsc    | `vue@^3.5.0`           |
 
 - `toolkit` 是共享底座，`vue2`/`vue3` 各自的组件与工具独立维护，不追求一个函数跨版本覆盖。
 - 三个包独立发布、独立迭代。
+
+## 随包接入文档
+
+从 `0.1.3` 起，每个包都自带人读索引、Agent 指南及逐项接入与特殊说明，安装后不需要访问仓库。
+
+| 包      | 使用索引                                     | Agent 入口                                |
+| ------- | -------------------------------------------- | ----------------------------------------- |
+| toolkit | [工具和验证码](./packages/toolkit/README.md) | [AGENTS.md](./packages/toolkit/AGENTS.md) |
+| vue2    | [组件和注册插件](./packages/vue2/README.md)  | [AGENTS.md](./packages/vue2/AGENTS.md)    |
+| vue3    | [组件和样式](./packages/vue3/README.md)      | [AGENTS.md](./packages/vue3/AGENTS.md)    |
+
+给消费方 Agent 的示例指令：
+
+> 读取 `node_modules/@feique/toolkit/AGENTS.md`，按本地版本的 Web V3 对接、特殊说明和迁移清单，替换现有验证码内部逻辑，保留业务接口并验证二次挑战。
+
+文档直接从各包 `docs/` 发布。新增公开导出须有独立的 `README.md` 和 `NOTES.md`；更新两个包级索引，构建后运行 `pnpm docs:check`。详见 [扩展指南](./docs/ARCHITECTURE.md#9-扩展指南)。
 
 ## 开发环境
 
@@ -32,6 +48,7 @@ pnpm install
 | ----------------------------------- | ---------------------------------------- |
 | `pnpm dev`                          | 监听源码并重新构建（所有包）             |
 | `pnpm build`                        | 构建所有包                               |
+| `pnpm docs:check`                   | 构建后检查导出、文档、链接和打包清单     |
 | `pnpm typecheck`                    | 所有包类型检查                           |
 | `pnpm test`                         | 运行测试（递归，自动跳过无测试脚本的包） |
 | `pnpm check`                        | 类型、测试、格式一并检查                 |
@@ -60,21 +77,12 @@ clamp(5, 0, 10) // 5
 import { AliyunCaptchaController } from '@feique/toolkit/captcha-v3'
 
 const captcha = new AliyunCaptchaController({
-  sceneId: 'xxx', // 控制台场景 ID
-  element: '#captcha-el', // 页面预留的渲染容器
-  button: '#login-btn', // 触发按钮
+  sceneId: '你的场景ID',
+  element: '#captcha-el',
+  button: '#captcha-trigger', // SDK 专用隐藏按钮，不能与业务提交按钮共用
 })
-captcha.onStateChange((state) => {})
-captcha.onError((error) => {})
-
-captcha.start({
-  key: 'login',
-  isCurrent: () => true,
-  verify: async (param) => {
-    await api.login({ captchaVerifyParam: param }) // 服务端 VerifyIntelligentCaptcha 验签
-    return { status: 'success' }
-  },
-})
+// DOM 及 SDK 就绪后预热，业务按钮点击时再调用 captcha.start(task)。
+captcha.reset()
 ```
 
 宿主需在 `index.html` 动态引入阿里云 CDN SDK 并配置 `window.AliyunCaptchaConfig`（region、prefix），控制器默认读取 `window.initAliyunCaptcha`。
@@ -101,12 +109,11 @@ const riskData = await captcha.verify()
 组件为 TS `<script setup>`，CSS 提取为独立文件，需手动引入样式。
 
 ```ts
-import { createApp } from 'vue'
 import { HelloWorld } from '@feique/vue3'
 import '@feique/vue3/dist/index.css'
 
-const app = createApp()
-app.component(HelloWorld.name, HelloWorld)
+// 在现有应用挂载前注册，或在页面中直接具名导入。
+app.component('FeiqueHelloWorld', HelloWorld)
 ```
 
 ### @feique/vue2
