@@ -10,7 +10,7 @@
 
 | 包                | 说明                            | 构建器                       | peer 依赖              |
 | ----------------- | ------------------------------- | ---------------------------- | ---------------------- |
-| `@feique/toolkit` | 共享函数、Web V3 与微信 V2 工具 | tsup                         | 仅微信 V2 入口需 Vue 3 |
+| `@feique/toolkit` | 共享函数、Web V3 与微信 V3 工具 | tsup                         | 仅微信 V3 入口需 Vue 3 |
 | `@feique/vue2`    | Vue 2.6 组件与工具              | rollup + rollup-plugin-vue@5 | `vue@^2.6.14`          |
 | `@feique/vue3`    | Vue 3.5 组件与工具              | vite lib mode + vue-tsc      | `vue@^3.5.0`           |
 
@@ -135,14 +135,14 @@ allowBuilds:
         "default": "./dist/captcha-v3/index.cjs"
       }
     },
-    "./captcha-v2": {
+    "./captcha-app-v3": {
       "import": {
-        "types": "./dist/captcha-v2/index.d.ts",
-        "default": "./dist/captcha-v2/index.js"
+        "types": "./dist/captcha-app-v3/index.d.ts",
+        "default": "./dist/captcha-app-v3/index.js"
       },
       "require": {
-        "types": "./dist/captcha-v2/index.d.cts",
-        "default": "./dist/captcha-v2/index.cjs"
+        "types": "./dist/captcha-app-v3/index.d.cts",
+        "default": "./dist/captcha-app-v3/index.cjs"
       }
     }
   }
@@ -155,7 +155,7 @@ allowBuilds:
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/captcha-v3/index.ts', 'src/captcha-v2/index.ts'],
+  entry: ['src/index.ts', 'src/captcha-v3/index.ts', 'src/captcha-app-v3/index.ts'],
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,
@@ -209,22 +209,25 @@ captcha.reset() // DOM 和 SDK 就绪后预热，业务点击时再 start(task)
 | SDK `fail` 或交接新挑战实例时重新计满 60 秒，取消旧计时器 | 避免原截止时间打断二次挑战          |
 | 重置、销毁、超时、SDK 异常时清理，`fail` 时不销毁         | 业务结果与 SDK 挑战分开处理         |
 
-### 微信小程序无痕验证 hook（子路径 `@feique/toolkit/captcha-v2`）
+### 微信小程序无痕验证 hook（子路径 `@feique/toolkit/captcha-app-v3`）
 
-针对微信小程序（uni-app x）V2 协议，走微信插件接入。
+针对使用 Vue 3 的 uni-app / uni-app x 微信小程序，走微信插件 V3 回调。Web 和微信按运行环境选入口，不按 Vue 版本选协议。自 0.1.4 起，微信端只导出 `./captcha-app-v3`，升级前应检查所有静态导入、动态导入和类型引用。
 
 ```ts
-import { useAliyunCaptcha } from '@feique/toolkit/captcha-v2'
+import { useAliyunCaptcha } from '@feique/toolkit/captcha-app-v3'
 
 const captcha = useAliyunCaptcha({
-  captcha: { sceneId: 'xxx', prefix: 'xxx' }, // 各项目自己的场景配置
+  captcha: { sceneId: 'xxx' }, // 按宿主需要另传 captcha.prefix
+  timeout: 10_000,
+  verifyTimeout: 60_000,
 })
-const riskData = await captcha.verify()
+// 在页面提交事件中 await captcha.verify()，再按业务契约提交参数。
 ```
 
-- **Vue 3 hook**：依赖 `vue`（可选 peer），模板需挂载 `<aliyun-captcha :props="captcha.pluginProps.value" />` 插件节点。
-- **协议 V2**：微信小程序仅支持 V2，`success(verifyParam)` 交付参数、`onClose(false)` 标识主动关闭；与 Web 端 V3 的 `fail` 自行刷新语义不同。
-- **各项目自配**：`manifest.json` 声明微信插件 `AliyunCaptcha`、传入自己的 `sceneId`/`prefix`、模板挂载插件节点。
+- **Vue 3 Hook**：微信入口需要 Vue 3.2+，模板挂载 `<aliyun-captcha id="captcha-element" v-if="captcha.loadCaptcha.value" :props="captcha.pluginProps.value" />`。
+- **微信 V3**：`success(verifyParam)` 交付参数，`fail` 保留节点并重置完整等待窗口，`onClose(true)` 等待成功参数但不续时，`onClose(false)` 取消。下次 `verify()` 重挂节点；业务结果不回传插件。
+- **超时**：`timeout` 仅控制插件单次初始化请求（默认 10 秒）；`verifyTimeout` 从 `verify()` 开始计时（默认 60 秒）。超时、异常、取消、销毁或成功后均清理当前任务与计时器，忽略旧回调。业务在 `finally` 恢复提交状态。
+- **各项目自配**：通过 `manifest.json`、`pages.json` 注册插件与组件，显式传入 `captcha.sceneId`，按需保留 `captcha.prefix`。可配置 `region`、`language`、`disableMaskClick` 和 `slideStyle`。见[接入指南](../packages/toolkit/docs/captcha-app-v3/README.md)。
 - **构建**：`vue` 作为 optional peerDependency 与 external，主入口 Web 项目不安装 vue 也不受影响。
 
 ## 5. @feique/vue3（Vue 3.5 组件）
@@ -423,7 +426,7 @@ Vue.use(FeiqueVue2)
 
 从 `0.1.3` 开始，按安装版本交付文档。每个包把 `README.md`、`AGENTS.md`、`docs/**/*.md` 纳入 `files`。直接打包原文件，避免构建复制带来的过期副本。旧 `src/captcha-*/` 文档仅保留导航。消费项目直接读 `node_modules/@feique/<包名>/AGENTS.md`，无需将 Markdown 暴露为 JS 子路径。
 
-1. 每个公开工具函数、组件或插件都建立自己的 `docs/<导出名>/`，大小写与导出一致。两个协议入口用 `captcha-v2` / `captcha-v3`，Vue 2 默认插件用 `install`。同名不同入口在 `scripts/check-package-docs.mjs` 的 `aliases` 指定不同目录。类型及实例方法在对应模块说明，不单独建目录。
+1. 每个公开工具函数、组件或插件都建立自己的 `docs/<导出名>/`，大小写与导出一致。微信和 Web 的 V3 入口分别用 `captcha-app-v3` / `captcha-v3`，Vue 2 默认插件用 `install`。同名不同入口在 `scripts/check-package-docs.mjs` 的 `aliases` 指定不同目录。类型及实例方法在对应模块说明，不单独建目录。
 2. `README.md` 写明适用环境、安装与实际导入路径、最小示例、参数或 props、返回值或事件、生命周期；`NOTES.md` 单独列出限制、异常、易错点和可复现验收步骤。必要时增加迁移指南和框架示例。配置只用占位符，禁止放入项目凭证、业务标识或真实验签参数。
 3. 包级 `README.md` 和 `AGENTS.md` 各增加一行，使用反引号标注导出名（默认导出为 `default`），同一行链接 `./docs/<目录>/README.md` 与 `./docs/<目录>/NOTES.md`。只用包内相对路径；不依赖宿主自动扫描 `node_modules`。
 4. 运行 `pnpm check && pnpm build && pnpm docs:check`。本地默认检查 pnpm 打包预览；传绝对输出目录时执行实际打包。CI 从构建后的 ESM 入口枚举运行时导出，对照打包清单检查双文档、索引及相对链接。CSS 仅检查文件，类型声明不作为运行时导出。人工复核示例和特殊说明是否与当前代码一致。

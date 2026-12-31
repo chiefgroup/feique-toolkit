@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 // 默认按公开导出名建目录。仅为协议入口和默认插件保留更易读的名称。
 const aliases = new Map([
-  ['@feique/toolkit/captcha-v2#useAliyunCaptcha', 'captcha-v2'],
+  ['@feique/toolkit/captcha-app-v3#useAliyunCaptcha', 'captcha-app-v3'],
   ['@feique/toolkit/captcha-v3#AliyunCaptchaController', 'captcha-v3'],
   ['@feique/vue2#default', 'install'],
 ])
@@ -41,6 +41,13 @@ for (const pkg of ['toolkit', 'vue2', 'vue3']) {
   }
 
   // 从实际 ESM 入口发现新增工具和组件，不依赖手写导出清单。
+  if (pkg === 'toolkit') {
+    const app = manifest.exports['./captcha-app-v3']
+    assert(app, '缺少微信小程序 V3 入口')
+    requireFile('docs/captcha-app-v3/uniapp-config.md')
+    for (const file of [app.import.types, app.require.types, app.require.default])
+      requireFile(file.slice(2))
+  }
   if (pkg === 'vue3') {
     assert.equal(manifest.exports['./dist/index.css'], './dist/index.css', 'Vue 3 样式入口未开放')
   }
