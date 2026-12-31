@@ -1,77 +1,35 @@
 # feique-toolkit
 
-飞雀项目复用功能或轮子工具包。pnpm workspace monorepo，包含框架无关工具函数与 Vue 2/3 组件。
+飞雀前端工具与组件库。通用函数和阿里云无痕验证都在 `@feique/toolkit`，Vue 组件按项目的 Vue 版本选包。三个包独立安装、独立发布。
 
-## 包结构
+## 工具与组件目录
 
-| 包                | 说明                                    | 构建器                     | peer 依赖              |
-| ----------------- | --------------------------------------- | -------------------------- | ---------------------- |
-| `@feique/toolkit` | 共享工具 + Web V3 控制器 + 微信 V3 hook | tsup                       | 仅微信 V3 入口需 Vue 3 |
-| `@feique/vue2`    | Vue 2.6 组件与工具                      | rollup + rollup-plugin-vue | `vue@^2.6.14`          |
-| `@feique/vue3`    | Vue 3.5 组件与工具                      | vite lib mode + vue-tsc    | `vue@^3.5.0`           |
+| 包目录 · 跳转到用法                                   | 工具与组件 · 点击名称查看接入文档                                                                                                                                                                                                                                                                  |
+| :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**@feique/toolkit**](#feiquetoolkit)<br>工具与验证码 | [`clamp`](./packages/toolkit/docs/clamp/README.md) · 将数值限制在指定区间<br>[`AliyunCaptchaController`](./packages/toolkit/docs/captcha-v3/README.md) · Web / H5 无痕验证，不依赖 Vue<br>[`useAliyunCaptcha`](./packages/toolkit/docs/captcha-app-v3/README.md) · 微信小程序无痕验证，需 Vue 3.2+ |
+| [**@feique/vue2**](#feiquevue2)<br>`vue@^2.6.14`      | [`HelloWorld`](./packages/vue2/docs/HelloWorld/README.md) · 问候示例组件，自动注入样式<br>[`default` 注册插件](./packages/vue2/docs/install/README.md) · 通过 `Vue.use()` 全局注册组件                                                                                                             |
+| [**@feique/vue3**](#feiquevue3)<br>`vue@^3.5.0`       | [`HelloWorld`](./packages/vue3/docs/HelloWorld/README.md) · 问候示例组件，按需导入<br>[`dist/index.css`](./packages/vue3/docs/HelloWorld/NOTES.md) · 独立样式，需手动引入一次                                                                                                                      |
 
-- `toolkit` 是共享底座，`vue2`/`vue3` 各自的组件与工具独立维护，不追求一个函数跨版本覆盖。
-- 三个包独立发布、独立迭代。
+[随包文档与 Agent 指南](#随包文档与-agent-指南) · [本地开发](#本地开发) · [架构说明](./docs/ARCHITECTURE.md) · [MIT 许可](./LICENSE)
 
-## 随包接入文档
+## @feique/toolkit
 
-从 `0.1.3` 起，每个包都自带人读索引、Agent 指南及逐项接入与特殊说明，安装后不需要访问仓库。
+安装：`npm i @feique/toolkit`。主入口只导出 `clamp`，验证码按运行环境从子路径导入。
 
-| 包      | 使用索引                                     | Agent 入口                                |
-| ------- | -------------------------------------------- | ----------------------------------------- |
-| toolkit | [工具和验证码](./packages/toolkit/README.md) | [AGENTS.md](./packages/toolkit/AGENTS.md) |
-| vue2    | [组件和注册插件](./packages/vue2/README.md)  | [AGENTS.md](./packages/vue2/AGENTS.md)    |
-| vue3    | [组件和样式](./packages/vue3/README.md)      | [AGENTS.md](./packages/vue3/AGENTS.md)    |
-
-给消费方 Agent 的示例指令：
-
-> 读取 `node_modules/@feique/toolkit/AGENTS.md`，按本地版本的 Web V3 对接、特殊说明和迁移清单，替换现有验证码内部逻辑，保留业务接口并验证二次挑战。
-
-文档直接从各包 `docs/` 发布。新增公开导出须有独立的 `README.md` 和 `NOTES.md`；更新两个包级索引，构建后运行 `pnpm docs:check`。详见 [扩展指南](./docs/ARCHITECTURE.md#9-扩展指南)。
-
-## 开发环境
-
-使用 `.nvmrc` 指定的 Node.js 版本和 `package.json` 锁定的 pnpm 版本。
-当前开发与验证环境为 Node.js 24.22.1、pnpm 12.29.0。
-
-```bash
-nvm use
-npm install --global pnpm@12.29.0
-pnpm install
-```
-
-## 常用命令
-
-在仓库根执行：
-
-| 命令                                | 用途                                     |
-| ----------------------------------- | ---------------------------------------- |
-| `pnpm dev`                          | 监听源码并重新构建（所有包）             |
-| `pnpm build`                        | 构建所有包                               |
-| `pnpm docs:check`                   | 构建后检查导出、文档、链接和打包清单     |
-| `pnpm typecheck`                    | 所有包类型检查                           |
-| `pnpm test`                         | 运行测试（递归，自动跳过无测试脚本的包） |
-| `pnpm check`                        | 类型、测试、格式一并检查                 |
-| `pnpm format` / `pnpm format:check` | 格式化 / 检查格式                        |
-
-针对单个包：
-
-```bash
-pnpm --filter @feique/toolkit build
-pnpm --filter @feique/vue3 build
-pnpm --filter @feique/vue2 build
-```
-
-## 使用方式
-
-### @feique/toolkit
+### clamp · 数值限幅
 
 ```ts
 import { clamp } from '@feique/toolkit'
-clamp(5, 0, 10) // 5
+
+const progress = clamp(115, 0, 100) // 100
+const offset = clamp(-3, 0, 20) // 0
 ```
 
-阿里云无痕验证控制器（框架无关，仅浏览器环境）：
+区间内的值原样返回，不取整。动态上下限和异常输入见[数值边界说明](./packages/toolkit/docs/clamp/NOTES.md)。
+
+### AliyunCaptchaController · Web / H5
+
+原生 Web、Vue 2 和 Vue 3 都用这个入口，无需安装组件包。宿主配置 `window.AliyunCaptchaConfig`（`region`、`prefix`）并加载阿里云 SDK，等 DOM 和 `window.initAliyunCaptcha` 就绪后创建控制器。
 
 ```ts
 import { AliyunCaptchaController } from '@feique/toolkit/captcha-v3'
@@ -81,26 +39,30 @@ const captcha = new AliyunCaptchaController({
   element: '#captcha-el',
   button: '#captcha-trigger', // SDK 专用隐藏按钮，不能与业务提交按钮共用
 })
-// DOM 及 SDK 就绪后预热，业务按钮点击时再调用 captcha.start(task)。
-captcha.reset()
+captcha.reset() // 提前预热
 ```
 
-宿主需在 `index.html` 动态引入阿里云 CDN SDK 并配置 `window.AliyunCaptchaConfig`（region、prefix），控制器默认读取 `window.initAliyunCaptcha`。
+提交时调用 `captcha.start(task)`，由业务接口完成服务端验签。页面卸载时调用 `captcha.destroy()`。
 
-微信小程序无痕验证（uni-app / uni-app x，微信 V3 插件，Vue 3.2+）：
+[完整示例](./packages/toolkit/docs/captcha-v3/README.md) · [Vue 2 接入](./packages/toolkit/docs/captcha-v3/vue2.md) · [Vue 3 接入](./packages/toolkit/docs/captcha-v3/vue3.md) · [存量迁移](./packages/toolkit/docs/captcha-v3/migration.md) · [二次挑战与取消](./packages/toolkit/docs/captcha-v3/NOTES.md)
+
+### useAliyunCaptcha · 微信小程序
+
+适用于 uni-app / uni-app x、Vue 3.2+ 和微信插件 `AliyunCaptcha`。从 `0.1.4` 起，微信端只提供 `captcha-app-v3`，升级时同步更新导入路径和类型名。
+
+先按[插件配置](./packages/toolkit/docs/captcha-app-v3/uniapp-config.md)修改 `manifest.json` 和 `pages.json`，再在页面 `setup` 中创建实例：
 
 ```ts
 import { useAliyunCaptcha } from '@feique/toolkit/captcha-app-v3'
 
 const captcha = useAliyunCaptcha({
-  captcha: { sceneId: 'xxx' }, // prefix 可选，按宿主需要保留
+  captcha: { sceneId: '你的微信场景ID' },
   timeout: 10_000, // 插件单次初始化请求
   verifyTimeout: 60_000, // 每次 fail 后重新计时
 })
-// 在页面提交事件中 await captcha.verify()，不要在 setup 顶层等待模板挂载。
 ```
 
-从 0.1.4 起，微信仅保留上面的 V3 入口，升级时须同步更新导入路径。按[微信 V3 配置](./packages/toolkit/docs/captcha-app-v3/uniapp-config.md)声明 `manifest.json` 和 `pages.json`，并在模板挂载插件节点：
+在页面模板中挂载插件节点：
 
 ```html
 <aliyun-captcha
@@ -110,51 +72,101 @@ const captcha = useAliyunCaptcha({
 />
 ```
 
-### @feique/vue3
+在提交事件中调用 `await captcha.verify()`，将返回的参数交给服务端验签。不要在 `setup` 顶层等待验证。
 
-组件为 TS `<script setup>`，CSS 提取为独立文件，需手动引入样式。
+[完整示例](./packages/toolkit/docs/captcha-app-v3/README.md) · [插件时序与超时](./packages/toolkit/docs/captcha-app-v3/NOTES.md) · [返回目录](#工具与组件目录)
 
-```ts
-import { HelloWorld } from '@feique/vue3'
-import '@feique/vue3/dist/index.css'
+## @feique/vue2
 
-// 在现有应用挂载前注册，或在页面中直接具名导入。
-app.component('FeiqueHelloWorld', HelloWorld)
+安装：`npm i @feique/vue2`。宿主提供 `vue@^2.6.14`，样式在运行时自动注入。以下两种注册方式任选其一。
+
+### HelloWorld · 局部注册
+
+```js
+import { HelloWorld } from '@feique/vue2'
+
+export default { components: { HelloWorld } }
 ```
 
-### @feique/vue2
+在当前组件模板中使用 `<HelloWorld name="飞雀" />`。详见[组件命名与样式](./packages/vue2/docs/HelloWorld/NOTES.md)。
 
-组件为 JS options API，样式运行时自动注入，无需手动引入 CSS。支持 `Vue.use` 全局注册或具名导入。
+### 默认插件 · 全局注册
 
 ```js
 import Vue from 'vue'
-import FeiqueVue2, { HelloWorld } from '@feique/vue2'
+import FeiqueVue2 from '@feique/vue2'
 
-Vue.use(FeiqueVue2) // 全局注册，或
-// Vue.component(HelloWorld.name, HelloWorld)
+Vue.use(FeiqueVue2)
 ```
 
-## 目录
+插件按组件名注册，模板中使用 `<FeiqueHelloWorld name="飞雀" />`。`install` 是默认插件的方法，不是具名导出。
 
-```text
-packages/
-  toolkit/             @feique/toolkit，工具函数 + 无痕验证控制器（tsup）
-  vue2/                @feique/vue2，Vue 2.6 组件与工具（rollup）
-  vue3/                @feique/vue3，Vue 3.5 组件与工具（vite + vue-tsc）
-tsconfig.json          共享 TypeScript 基础配置
-pnpm-workspace.yaml    workspace 与构建脚本白名单
+[重复安装与命名冲突](./packages/vue2/docs/install/NOTES.md) · [返回目录](#工具与组件目录)
+
+## @feique/vue3
+
+安装：`npm i @feique/vue3`。宿主提供 `vue@^3.5.0`。本包没有默认注册插件，组件按需导入，样式在应用中引入一次即可。
+
+```vue
+<script setup lang="ts">
+import { HelloWorld } from '@feique/vue3'
+import '@feique/vue3/dist/index.css'
+</script>
+
+<template>
+  <HelloWorld name="飞雀" />
+</template>
 ```
 
-## 编写约定
+如需全局注册，在挂载前调用 `app.component('FeiqueHelloWorld', HelloWorld)`。
 
-- **toolkit**：框架无关纯 TS 函数，具名导出，`src/index.ts` 统一出口；相对导入用 `.js` 扩展名（NodeNext）。模块顶层无副作用，`sideEffects: false`。
-  - `@feique/toolkit/captcha-v3` 为浏览器环境专用工具（依赖 DOM 与 `window.initAliyunCaptcha`），通过子路径导出，不进入主入口；SDK 由宿主加载，控制器仅调用已注入的初始化函数。
-  - `@feique/toolkit/captcha-app-v3` 为微信小程序（uni-app x）专用 Vue 3 hook，依赖微信插件 `requirePlugin('AliyunCaptcha')`；`vue` 为可选 peer 依赖。
-- **vue3**：组件用 `<script setup lang="ts">`，类型由 vue-tsc 自动生成，无需手写声明。
-- **vue2**：组件用 JS options API（避免 `<script lang="ts">` 的预处理复杂度），类型声明手写在 `types/index.d.ts`。
-- 构建目标 ES2020，不自动提供 polyfill。
-- 新增组件/函数时补充行为与边界测试。
+[组件参数](./packages/vue3/docs/HelloWorld/README.md) · [样式与注册](./packages/vue3/docs/HelloWorld/NOTES.md) · [返回目录](#工具与组件目录)
 
-## License
+## 随包文档与 Agent 指南
 
-MIT
+从 `0.1.3` 起，各包都附带使用索引、Agent 指南和逐项文档。接入已有项目时，优先阅读 `node_modules/@feique/<包名>/` 下与安装版本一致的文档。
+
+| 包                | 使用索引                                     | Agent 入口                                |
+| ----------------- | -------------------------------------------- | ----------------------------------------- |
+| `@feique/toolkit` | [工具与验证码](./packages/toolkit/README.md) | [AGENTS.md](./packages/toolkit/AGENTS.md) |
+| `@feique/vue2`    | [组件与注册插件](./packages/vue2/README.md)  | [AGENTS.md](./packages/vue2/AGENTS.md)    |
+| `@feique/vue3`    | [组件与样式](./packages/vue3/README.md)      | [AGENTS.md](./packages/vue3/AGENTS.md)    |
+
+给 Agent 的示例指令：
+
+> 读取 `node_modules/@feique/toolkit/AGENTS.md`，按本地版本的 Web V3 接入文档、特殊说明和迁移清单替换验证码内部逻辑，保留业务接口并验证二次挑战。
+
+## 本地开发
+
+仓库使用 pnpm workspace。按 `.nvmrc` 和根 `package.json` 指定的版本准备 Node.js 24.22.1 和 pnpm 12.29.0：
+
+```bash
+nvm use
+npm install --global pnpm@12.29.0
+pnpm install
+```
+
+### 常用命令
+
+在仓库根目录执行：
+
+| 命令                                  | 用途                                                          |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                            | 并行运行各包提供的监听脚本                                    |
+| `pnpm build`                          | 构建所有包                                                    |
+| `pnpm --filter @feique/toolkit build` | 单独构建指定包，包名也可换成 `@feique/vue2` 或 `@feique/vue3` |
+| `pnpm docs:check`                     | 构建后检查各包导出、文档、链接与打包清单                      |
+| `pnpm typecheck`                      | 检查所有包的类型                                              |
+| `pnpm test`                           | 运行测试，跳过未提供测试脚本的包                              |
+| `pnpm check`                          | 依次检查类型、测试和格式                                      |
+| `pnpm format` / `pnpm format:check`   | 格式化 / 检查格式                                             |
+
+### 编写约定
+
+- `packages/toolkit/`：用 tsup 构建。通用 TS 函数从 `src/index.ts` 具名导出，相对导入带 `.js` 扩展名。模块顶层无副作用，浏览器和微信专用逻辑保留独立入口。
+- `packages/vue2/`：用 Rollup 和 rollup-plugin-vue 构建。组件使用 JS Options API，类型声明维护在 `types/index.d.ts`。
+- `packages/vue3/`：用 Vite 库模式构建。组件使用 `<script setup lang="ts">`，由 vue-tsc 生成类型声明。
+- 构建目标为 ES2020，不自动提供 polyfill。新增组件或函数时补充行为与边界测试。
+- 新增公开导出时，在包内 `docs/` 补齐 `README.md` 和 `NOTES.md`，同步更新包内 `README.md`、`AGENTS.md` 和[首页目录](#工具与组件目录)，再运行 `pnpm build && pnpm docs:check`。
+
+[仓库结构](./docs/ARCHITECTURE.md#2-目录结构) · [扩展指南](./docs/ARCHITECTURE.md#9-扩展指南) · [返回目录](#工具与组件目录)
